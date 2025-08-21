@@ -1,13 +1,15 @@
 package com.skooldio.android.fundamentals.workshop.pomodoro
 
-import androidx.appcompat.app.AppCompatActivity
-import android.os.Bundle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.skooldio.android.fundamentals.workshop.pomodoro.config.PomodoroConfig
+import com.skooldio.android.fundamentals.workshop.pomodoro.data.LocalStorage
+import com.skooldio.android.fundamentals.workshop.pomodoro.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
     // Requester for permission requesting
@@ -31,15 +33,125 @@ class MainActivity : AppCompatActivity() {
         private const val LONG_BREAK_DURATION_MAX = PomodoroConfig.LONG_BREAK_DURATION_MAX
     }
 
+    private val binding: ActivityMainBinding by lazy {
+        ActivityMainBinding.inflate(layoutInflater)
+    }
+
+    private var workDuration: Int = WORK_DURATION_DEFAULT
+    private var shortBreakDuration: Int = SHORT_BREAK_DURATION_DEFAULT
+    private var longBreakDuration: Int = LONG_BREAK_DURATION_DEFAULT
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
+//        setContentView(R.layout.activity_main)
+        setContentView(binding.root)
+        setupView()
         // Additional code to support new permission in Android 13
         // Leave this code on the last line of the method
         requestPostNotificationPermission()
     }
+    override fun onStart() {
+        super.onStart()
+        restorePomodoroConfigValue()
+        updateWorkDuration()
+        updateShortBreakDuration()
+        updateLongBreakDuration()
+    }
+    override fun onStop() {
+        super.onStop()
+        savePomodoroConfigValue()
+    }
 
+    private fun setupView() {
+
+        binding.buttonAddWorkDuration.setOnClickListener {
+            workDuration += 1
+            workDuration = workDuration.coerceIn(WORK_DURATION_MIN,
+                WORK_DURATION_MAX)
+            updateWorkDuration()
+        }
+        binding.buttonReduceWorkDuration.setOnClickListener {
+            workDuration -= 1
+            workDuration = workDuration.coerceIn(WORK_DURATION_MIN,
+                WORK_DURATION_MAX)
+            updateWorkDuration()
+        }
+        binding.buttonAddShortBreakDuration.setOnClickListener {
+            shortBreakDuration += 1
+            shortBreakDuration = shortBreakDuration.coerceIn(SHORT_BREAK_DURATION_MIN,SHORT_BREAK_DURATION_MAX)
+            updateShortBreakDuration()
+        }
+        binding.buttonReduceShortBreakDuration.setOnClickListener {
+            shortBreakDuration -= 1
+            shortBreakDuration = shortBreakDuration.coerceIn(SHORT_BREAK_DURATION_MIN,SHORT_BREAK_DURATION_MAX)
+            updateShortBreakDuration()
+        }
+        binding.buttonAddLongBreakDuration.setOnClickListener {
+            longBreakDuration += 1
+            longBreakDuration = longBreakDuration.coerceIn(LONG_BREAK_DURATION_MIN,LONG_BREAK_DURATION_MAX)
+            updateLongBreakDuration()
+        }
+        binding.buttonReduceLongBreakDuration.setOnClickListener {
+            longBreakDuration -= 1
+            longBreakDuration = longBreakDuration.coerceIn(LONG_BREAK_DURATION_MIN,LONG_BREAK_DURATION_MAX)
+            updateLongBreakDuration()
+        }
+//        binding.buttonReady.setOnClickListener {
+//            val intent = Intent(this, TimerActivity::class.java)
+//            startActivity(intent)
+//        }
+        binding.buttonReady.setOnClickListener {
+//            val intent = TimerActivity.newIntent(this)
+//            startActivity(intent)
+            val config = Config(
+                workDuration = workDuration,
+                shortBreakDuration = shortBreakDuration,
+                longBreakDuration = longBreakDuration
+            )
+            val intent = TimerActivity.newIntent(
+                this,
+                config = config
+//                workDuration = workDuration,
+//                shortBreakDuration = shortBreakDuration,
+//                longBreakDuration = longBreakDuration
+            )
+            startActivity(intent)
+        }
+
+
+    }
+    private fun restorePomodoroConfigValue() {
+        val (
+            workDuration,
+            shortBreakDuration,
+            longBreakDuration
+        ) = LocalStorage.getConfig(this)
+        this.workDuration = workDuration
+        this.shortBreakDuration = shortBreakDuration
+        this.longBreakDuration = longBreakDuration
+    }
+
+    private fun updateWorkDuration() {
+        binding.textViewWorkDuration.text = getString(R.string.duration_value,
+            workDuration)
+    }
+    private fun updateShortBreakDuration() {
+        binding.textViewShortDuration.text = getString(R.string.duration_value,
+            shortBreakDuration)
+    }
+    private fun updateLongBreakDuration() {
+        binding.textViewLongDuration.text = getString(R.string.duration_value,
+            longBreakDuration)
+    }
+
+    private fun savePomodoroConfigValue() {
+        LocalStorage.saveConfig(
+            context = this,
+            workDuration = workDuration,
+            shortBreakDuration = shortBreakDuration,
+            longBreakDuration = longBreakDuration
+        )
+    }
     // Check and request post notification permission for Android 13 or higher
     private fun requestPostNotificationPermission() {
         // Skip this permission requesting when running device is lower than Android 13
